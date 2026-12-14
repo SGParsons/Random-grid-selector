@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Random Grid Selector</title>
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      font-family: sans-serif;
+      background-color: #f9f9f9;
+    }
+
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(4, 160px);
+      grid-template-rows: repeat(4, 120px);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .box {
+      background-color: #e0e0e0;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px;
+      word-break: break-word;
+      font-size: 14px;
+      font-weight: bold;
+      transition: background-color 0.1s, transform 0.1s;
+    }
+
+    .box.active {
+      background-color: #ff9800;
+      color: white;
+      transform: scale(1.05);
+    }
+
+    .box.winner {
+      background-color: #4caf50;
+      color: white;
+      transform: scale(1.1);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="grid-container" id="grid">
+    <div class="box">Inverse square law</div>
+    <div class="box">Rydberg energy formula</div>
+    <div class="box">Energy level formula</div>
+    <div class="box">Total mass of an SB2 binary</div>
+    <div class="box">Luminosity, radius and temperature relation</div>
+    <div class="box">Total energy recieved by a telescope</div>
+    <div class="box">Wien's law</div>
+    <div class="box">Mass ratio of a SB2 binary</div>
+    <div class="box">Pogsons equation</div>
+    <div class="box">F lambda</div>
+    <div class="box">Kepler's third law</div>
+    <div class="box">Radius of smaller star from eclipse</div>
+    <div class="box">The PP chain</div>
+    <div class="box">Radius of larger star from eclipse</div>
+    <div class="box">F lambda to F nu conversion</div>
+    <div class="box">Empirical mass-radius relation</div>
+  </div>
+  <p id="status">Click anywhere to stop!</p>
+
+  <script>
+    const boxes = document.querySelectorAll('.box');
+    const statusText = document.getElementById('status');
+
+    let currentIndex = -1;
+    let isRunning = true;
+
+    function highlightRandomBox() {
+      if (currentIndex !== -1) {
+        boxes[currentIndex].classList.remove('active');
+      }
+
+      let nextIndex;
+      do {
+        nextIndex = Math.floor(Math.random() * boxes.length);
+      } while (nextIndex === currentIndex);
+
+      currentIndex = nextIndex;
+      boxes[currentIndex].classList.add('active');
+    }
+
+    let intervalId = setInterval(highlightRandomBox, 100);
+
+    window.addEventListener('click', () => {
+      if (!isRunning) return;
+
+      clearInterval(intervalId);
+      isRunning = false;
+
+      const selectedBox = boxes[currentIndex];
+      selectedBox.classList.remove('active');
+      selectedBox.classList.add('winner');
+      
+      statusText.textContent = `Selected: ${selectedBox.textContent}`;
+    });
+  </script>
+</body>
+</html>
