@@ -48,6 +48,12 @@
       color: white;
       transform: scale(1.1);
     }
+    .box.used {
+	background-color: #d0d0d0;
+	color: #888888;
+	opacity: 0.55;
+	text-decoration: line-through;
+    }
   </style>
 </head>
 <body>
@@ -73,40 +79,88 @@
   <p id="status">Click anywhere to stop!</p>
 
   <script>
-    const boxes = document.querySelectorAll('.box');
+    const boxes = Array.from(document.querySelectorAll('.box'));
     const statusText = document.getElementById('status');
 
     let currentIndex = -1;
-    let isRunning = true;
+    let isRunning = false;
+    let intervalId = null;
+
+    // Track indices of boxes that have not been picked yet (0 through 15)
+    let availableIndices = boxes.map((_, index) => index);
 
     function highlightRandomBox() {
-      if (currentIndex !== -1) {
-        boxes[currentIndex].classList.remove('active');
-      }
+	// Remove highlight from the previous box
+	if (currentIndex !== -1) {
+	    boxes[currentIndex].classList.remove('active');
+	}
 
-      let nextIndex;
-      do {
-        nextIndex = Math.floor(Math.random() * boxes.length);
-      } while (nextIndex === currentIndex);
+	// Pick a random index from only the remaining available boxes
+	if (availableIndices.length === 1) {
+	    currentIndex = availableIndices[0];
+	} else {
+	    let nextIndex;
+	    do {
+		const randomPick = Math.floor(Math.random() * availableIndices.length);
+		nextIndex = availableIndices[randomPick];
+	    } while (nextIndex === currentIndex);
+	    currentIndex = nextIndex;
+	}
 
-      currentIndex = nextIndex;
-      boxes[currentIndex].classList.add('active');
+	boxes[currentIndex].classList.add('active');
     }
 
-    let intervalId = setInterval(highlightRandomBox, 100);
+    function startSpin() {
+	// If all boxes have been used, reset the board first
+	if (availableIndices.length === 0) {
+	    boxes.forEach(box => box.classList.remove('winner', 'used', 'active'));
+	    availableIndices = boxes.map((_, index) => index);
+	    currentIndex = -1;
+	}
 
+	// Convert the previous winner into a 'used' box before spinning again
+	if (currentIndex !== -1) {
+	    boxes[currentIndex].classList.remove('winner');
+	    boxes[currentIndex].classList.add('used');
+	    currentIndex = -1;
+	}
+
+	isRunning = true;
+	statusText.textContent = `Spinning... (${availableIndices.length} left) — Click to stop!`;
+  
+	highlightRandomBox();
+	intervalId = setInterval(highlightRandomBox, 100);
+    }
+
+    function stopSpin() {
+	clearInterval(intervalId);
+	isRunning = false;
+
+	const selectedBox = boxes[currentIndex];
+	selectedBox.classList.remove('active');
+	selectedBox.classList.add('winner');
+
+	// Remove the winning box from the available pool
+	availableIndices = availableIndices.filter(index => index !== currentIndex);
+
+	if (availableIndices.length === 0) {
+	    statusText.textContent = `Final pick: ${selectedBox.textContent} — All boxes selected! Click to reset.`;
+	} else {
+	    statusText.textContent = `Selected: ${selectedBox.textContent} (${availableIndices.length} remaining) — Click to spin again!`;
+	}
+    }
+
+    // Toggle between stopping and starting on each click
     window.addEventListener('click', () => {
-      if (!isRunning) return;
-
-      clearInterval(intervalId);
-      isRunning = false;
-
-      const selectedBox = boxes[currentIndex];
-      selectedBox.classList.remove('active');
-      selectedBox.classList.add('winner');
-      
-      statusText.textContent = `Selected: ${selectedBox.textContent}`;
+	if (isRunning) {
+	    stopSpin();
+	} else {
+	    startSpin();
+	}
     });
+
+    // Start the initial spin automatically when the page loads
+    startSpin();
   </script>
 </body>
 </html>
