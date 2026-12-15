@@ -2,8 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Random Grid Selector</title>
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       display: flex;
       flex-direction: column;
@@ -11,15 +16,22 @@
       justify-content: center;
       min-height: 100vh;
       margin: 0;
+      padding: 16px;
       font-family: sans-serif;
       background-color: #f9f9f9;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
     }
 
     .grid-container {
       display: grid;
-      grid-template-columns: repeat(4, 160px);
-      grid-template-rows: repeat(4, 120px);
-      gap: 12px;
+      grid-template-columns: repeat(4, 1fr);
+      grid-auto-rows: minmax(85px, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 680px;
       margin-bottom: 20px;
     }
 
@@ -31,28 +43,39 @@
       justify-content: center;
       text-align: center;
       padding: 8px;
-      word-break: break-word;
-      font-size: 14px;
+      overflow-wrap: break-word;
+      font-size: clamp(12px, 3.2vw, 16px);
       font-weight: bold;
       transition: background-color 0.1s, transform 0.1s;
     }
 
+    /* Highlighted state while cycling */
     .box.active {
       background-color: #ff9800;
       color: white;
       transform: scale(1.05);
     }
 
+    /* Locked-in winner state */
     .box.winner {
       background-color: #4caf50;
       color: white;
-      transform: scale(1.1);
+      transform: scale(1.08);
     }
+
+    /* Previously selected boxes */
     .box.used {
-	background-color: #d0d0d0;
-	color: #888888;
-	opacity: 0.55;
-	text-decoration: line-through;
+      background-color: #d0d0d0;
+      color: #888888;
+      opacity: 0.55;
+      text-decoration: line-through;
+    }
+
+    #status {
+      text-align: center;
+      font-size: clamp(14px, 3.5vw, 18px);
+      font-weight: 500;
+      padding: 0 12px;
     }
   </style>
 </head>
@@ -76,7 +99,7 @@
     <div class="box">F lambda to F nu conversion</div>
     <div class="box">Empirical mass-radius relation</div>
   </div>
-  <p id="status">Click anywhere to stop!</p>
+  <p id="status">Tap anywhere to stop!</p>
 
   <script>
     const boxes = Array.from(document.querySelectorAll('.box'));
@@ -90,73 +113,74 @@
     let availableIndices = boxes.map((_, index) => index);
 
     function highlightRandomBox() {
-	// Remove highlight from the previous box
-	if (currentIndex !== -1) {
-	    boxes[currentIndex].classList.remove('active');
-	}
+      // Remove highlight from the previous box
+      if (currentIndex !== -1) {
+        boxes[currentIndex].classList.remove('active');
+      }
 
-	// Pick a random index from only the remaining available boxes
-	if (availableIndices.length === 1) {
-	    currentIndex = availableIndices[0];
-	} else {
-	    let nextIndex;
-	    do {
-		const randomPick = Math.floor(Math.random() * availableIndices.length);
-		nextIndex = availableIndices[randomPick];
-	    } while (nextIndex === currentIndex);
-	    currentIndex = nextIndex;
-	}
+      // Pick a random index from only the remaining available boxes
+      if (availableIndices.length === 1) {
+        currentIndex = availableIndices[0];
+      } else {
+        let nextIndex;
+        do {
+          const randomPick = Math.floor(Math.random() * availableIndices.length);
+          nextIndex = availableIndices[randomPick];
+        } while (nextIndex === currentIndex);
+        currentIndex = nextIndex;
+      }
 
-	boxes[currentIndex].classList.add('active');
+      boxes[currentIndex].classList.add('active');
     }
 
     function startSpin() {
-	// If all boxes have been used, reset the board first
-	if (availableIndices.length === 0) {
-	    boxes.forEach(box => box.classList.remove('winner', 'used', 'active'));
-	    availableIndices = boxes.map((_, index) => index);
-	    currentIndex = -1;
-	}
+      // If all boxes have been used, reset the board first
+      if (availableIndices.length === 0) {
+        boxes.forEach(box => box.classList.remove('winner', 'used', 'active'));
+        availableIndices = boxes.map((_, index) => index);
+        currentIndex = -1;
+      }
 
-	// Convert the previous winner into a 'used' box before spinning again
-	if (currentIndex !== -1) {
-	    boxes[currentIndex].classList.remove('winner');
-	    boxes[currentIndex].classList.add('used');
-	    currentIndex = -1;
-	}
+      // Convert the previous winner into a 'used' box before spinning again
+      if (currentIndex !== -1) {
+        boxes[currentIndex].classList.remove('winner');
+        boxes[currentIndex].classList.add('used');
+        currentIndex = -1;
+      }
 
-	isRunning = true;
-	statusText.textContent = `Spinning... (${availableIndices.length} left) — Click to stop!`;
-  
-	highlightRandomBox();
-	intervalId = setInterval(highlightRandomBox, 100);
+      isRunning = true;
+      statusText.textContent = `Spinning... (${availableIndices.length} left) — Tap to stop!`;
+      
+      highlightRandomBox();
+      intervalId = setInterval(highlightRandomBox, 100);
     }
 
     function stopSpin() {
-	clearInterval(intervalId);
-	isRunning = false;
+      clearInterval(intervalId);
+      isRunning = false;
 
-	const selectedBox = boxes[currentIndex];
-	selectedBox.classList.remove('active');
-	selectedBox.classList.add('winner');
+      const selectedBox = boxes[currentIndex];
+      selectedBox.classList.remove('active');
+      selectedBox.classList.add('winner');
 
-	// Remove the winning box from the available pool
-	availableIndices = availableIndices.filter(index => index !== currentIndex);
+      // Remove the winning box from the available pool
+      availableIndices = availableIndices.filter(index => index !== currentIndex);
 
-	if (availableIndices.length === 0) {
-	    statusText.textContent = `Final pick: ${selectedBox.textContent} — All boxes selected! Click to reset.`;
-	} else {
-	    statusText.textContent = `Selected: ${selectedBox.textContent} (${availableIndices.length} remaining) — Click to spin again!`;
-	}
+      if (availableIndices.length === 0) {
+        statusText.textContent = `Final pick: ${selectedBox.textContent} — All boxes selected! Tap to reset.`;
+      } else {
+        statusText.textContent = `Selected: ${selectedBox.textContent} (${availableIndices.length} remaining) — Tap to spin again!`;
+      }
     }
 
-    // Toggle between stopping and starting on each click
-    window.addEventListener('click', () => {
-	if (isRunning) {
-	    stopSpin();
-	} else {
-	    startSpin();
-	}
+    // Works reliably for both mobile taps and desktop mouse clicks
+    document.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (isRunning) {
+        stopSpin();
+      } else {
+        startSpin();
+      }
     });
 
     // Start the initial spin automatically when the page loads
